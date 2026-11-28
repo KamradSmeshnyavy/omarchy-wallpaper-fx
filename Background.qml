@@ -297,8 +297,11 @@ Item {
     }
   }
 
+  // reload(): после пересборки тех же обоев (тот же путь) — новый адрес картинки, иначе кэш Image покажет старую
+  property int reloadStamp: 0
   function imageUrl(path) {
-    return Util.fileUrl(path)
+    var u = Util.fileUrl(path)
+    return reloadStamp > 0 && u ? u + "?r=" + reloadStamp : u
   }
 
   function refreshBackground() {
@@ -422,6 +425,13 @@ Item {
 
     function refresh(): void {
       root.refreshBackground()
+    }
+
+    // те же обои перерисованы на диске (omarchy-handheld-colors walls / apply): показать заново, мимо проверки «тот же
+    // путь» и кэша картинок
+    function reload(): void {
+      root.reloadStamp = (root.reloadStamp + 1) % 1000000
+      root.transitionBackground("", root.currentBackground, root.currentBackground, true, true)
     }
 
     function set(path: string): void {
