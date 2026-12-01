@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Commons
 
 // fx: переход между двумя кадрами обоев (shaders/transition.frag). Используют
@@ -24,7 +25,7 @@ ShaderEffect {
     "fade": 1, "slant": 2, "wipe": 3, "wave": 4, "grow": 5, "outer": 6, "diamond": 7, "clock": 8,
     "blinds": 9, "doors": 10, "mosaic": 11, "dissolve": 12, "pixelize": 13, "ripple": 14, "swirl": 15,
     "crosszoom": 16, "slide": 17, "zoom": 18, "glitch": 19, "burn": 20, "waterdrop": 21, "hexagon": 22,
-    "contagion": 23, "outline": 24, "outline-cut": 24, "hexreveal": 25, "dotwave": 26
+    "contagion": 23, "outline": 24, "outline-cut": 24, "hexreveal": 25, "dotwave": 26, "angelos": 1
   })
   // Эффекты-«сцены»: живут дольше обычных (durationScene) и идут линейно — кривые внутри шейдера.
   // outline — линии картинки; outline-cut — контур вырезанного персонажа (пока не вырезан — линии).
@@ -104,5 +105,16 @@ ShaderEffect {
     visible: false
   }
 
-  fragmentShader: Qt.resolvedUrl("shaders/transition.frag.qsb")
+  // angelos: его переход обоев (angelOS by MixaDoDs, MIT — shaders/pixel_transition.frag, стиль 0: мозаика + дизер
+  // Байера, блоки до 48 px) из ~/.local/share/omarchy-angelos/shell; ниже — униформы его шейдера
+  readonly property bool angelos: effect === "angelos"
+  property real maxBlock: 48
+  property real style: 0
+  property size resolution: Qt.size(width, height)
+  property color accent: Color.accent
+  property size phys: Qt.size(0, 0)
+  property size titleSize: Qt.size(0, 0)
+  property variant titleTex: fromSource
+  fragmentShader: angelos ? "file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/shaders/pixel_transition.frag.qsb"
+    : Qt.resolvedUrl("shaders/transition.frag.qsb")
 }
