@@ -210,10 +210,11 @@ Item {
   //   pitch шаг точек, px; bright 10…100 — от фона до картинки. color при bright 100 — без эффекта.
   //   Живые обои (видео) рисует owe поверх — на них вид не действует.
   property var lookConfig: ({})
-  readonly property int lookMode: ({ "dots": 0, "mono": 1 })[String(lookConfig.look)] ?? 2
+  // dots 0, mono 1, color 2 (как есть), ascii 3 (символы в цветах картинки), ascii-mono 4 (символы в тон темы)
+  readonly property int lookMode: ({ "dots": 0, "mono": 1, "ascii": 3, "ascii-mono": 4 })[String(lookConfig.look)] ?? 2
   readonly property real lookPitch: Math.max(4, Math.min(32, Number(lookConfig.pitch) || 10))
   readonly property real lookBright: Math.max(0.1, Math.min(1, (Number(lookConfig.bright) || 100) / 100))
-  readonly property bool lookOn: lookMode < 2 || lookBright < 1
+  readonly property bool lookOn: lookMode !== 2 || lookBright < 1
   FileView {
     path: root.home + "/.config/omarchy/wallpaper-look.json"
     watchChanges: true
@@ -488,6 +489,33 @@ Item {
     }
   }
 
+  // wired: полоса под баром — читаем живой скин бара и его положение
+  property bool stripSkin: false
+  property int stripHeight: 32
+  property bool barTop: true
+  readonly property bool stripOn: stripSkin && barTop
+  FileView {
+    path: root.home + "/.config/omarchy/bar-skin.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try { var k = JSON.parse(text()); root.stripSkin = k.wiredStrip === true; root.stripHeight = Number(k.height) || 32 }
+      catch (e) { root.stripSkin = false }
+    }
+    onLoadFailed: root.stripSkin = false
+  }
+  FileView {
+    path: root.home + "/.config/omarchy/shell.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try { var j = JSON.parse(text()); var b = j.bar || {}; root.barTop = !b.position || b.position === "top" }
+      catch (e) { root.barTop = true }
+    }
+  }
+
   Component.onCompleted: { refreshBackground(); oweProbeTimer.restart() }
 
   Variants {
@@ -550,11 +578,16 @@ Item {
           readonly property real pitch: root.lookPitch
           readonly property real bright: root.lookBright
           property real dots: root.lookMode === 0 ? 1 : 0
-          property real mono: root.lookMode < 2 ? 1 : 0
+          property real mono: root.lookMode < 2 || root.lookMode === 4 ? 1 : 0
+          property real ascii: root.lookMode >= 3 ? 1 : 0
+          property variant ramp: rampImg
           Behavior on dots { NumberAnimation { duration: 700; easing.type: Easing.OutQuart } }
           Behavior on mono { NumberAnimation { duration: 700 } }
           fragmentShader: Qt.resolvedUrl("shaders/look.frag.qsb")
         }
+
+        // лестница глифов ASCII-вида (shaders/ascii-ramp.png — cells.py ramp)
+        Image { id: rampImg; visible: false; source: Qt.resolvedUrl("shaders/ascii-ramp.png"); smooth: false; mipmap: false }
 
         Image {
           id: base
@@ -584,6 +617,28 @@ Item {
           themeAccent: Commons.Color.accent
           themeFg: Commons.Color.foreground
           themeTone: Qt.rgba(Commons.Color.accent.r * 0.35 + 0.08, Commons.Color.accent.g * 0.35 + 0.12, Commons.Color.accent.b * 0.35 + 0.2, 1)
+        }
+
+        // wired: полоса ASCII-лица оператора под баром (скин бара с "wiredStrip": true, бар сверху) — бар рисует
+        // свой фон на 90 % поверх неё. Лента — строки портрета на уровне очков, ячейки 8×16 без масштаба.
+        AsciiLayer {
+          anchors { top: parent.top; left: parent.left; right: parent.right }
+          height: root.stripHeight
+          z: 10   // над обоями и их ASCII-анимацией
+          visible: root.stripOn
+          background: ""
+          metaOverride: root.stripOn ? root.home + "/.local/state/omarchy/current/theme/backgrounds/1-operator.cells.json" : ""
+          bandRow: 35
+          pauseOnFullscreen: true
+          screenData: panel.modelData
+        }
+
+        // wired: ASCII-анимация поверх неподвижного кадра, если рядом с обоями есть <имя>.cells.json
+        AsciiLayer {
+          anchors.fill: parent
+          background: root.displayedBackground
+          screenData: panel.modelData
+          opacity: root.revealProgress >= 1 && root.incomingBackground === "" ? 1 : 0
         }
 
         Image {
