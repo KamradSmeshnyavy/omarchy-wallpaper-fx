@@ -516,6 +516,9 @@ Item {
     }
   }
 
+  // hex: данные карты сети — один процесс на все мониторы
+  HxRecon { id: hxRecon }
+
   Component.onCompleted: { refreshBackground(); oweProbeTimer.restart() }
 
   Variants {
@@ -639,6 +642,15 @@ Item {
           background: root.displayedBackground
           screenData: panel.modelData
           opacity: root.revealProgress >= 1 && root.incomingBackground === "" ? 1 : 0
+        }
+
+        // hex: карта настоящей сети или дождь поверх 1-netmap.png / N-rain.png темы HEX
+        HxLive {
+          anchors.fill: parent
+          background: root.displayedBackground
+          screenData: panel.modelData
+          recon: hxRecon
+          settled: root.revealProgress >= 1 && root.incomingBackground === ""
         }
 
         Image {
