@@ -45,6 +45,29 @@ QtObject {
   readonly property color warn: c("warn", Commons.Color.urgent)
   readonly property color okay: c("ok", Commons.Color.accent)
 
+  // ── «расшифровка» ── "decode" в ~/.config/omarchy/hex.json (команда :decode): off — нет, text — надписи, windows — ещё и
+  // новые окна (по умолчанию), all — ещё и окна стола, на который перешли
+  property var opt: ({})
+  property FileView optFile: FileView {
+    path: Quickshell.env("HOME") + "/.config/omarchy/hex.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: { try { pal.opt = JSON.parse(text()) || {} } catch (e) { pal.opt = {} } }
+    onLoadFailed: pal.opt = ({})
+  }
+  readonly property string decode: ["off", "text", "all"].indexOf(opt.decode) !== -1 ? opt.decode : "windows"
+  // кадр расшифровки: k 0…1, слева направо — готовые знаки, пять шестнадцатеричных цифр, дальше прежний текст old
+  function scramble(s, k, old) {
+    if (k >= 1) return s
+    var to = Array.from(s), was = Array.from(old || ""), n = Math.max(to.length, was.length), lead = Math.floor(k * (n + 5)), out = ""
+    for (var i = 0; i < n; i++) {
+      var t = to[i] || " ", f = was[i] || " "
+      out += i < lead - 5 || (t === f && t !== " ") ? t : i >= lead ? f : t === " " && f === " " ? " " : "0123456789abcdef"[Math.floor(Math.random() * 16)]
+    }
+    return out
+  }
+
   // шрифт профиля; нет его в системе — DotMatrix Term / Terminess
   readonly property string font: [String(look.font || ""), "DotMatrix Term", "Terminess Nerd Font Mono"]
     .find(f => f !== "" && Qt.fontFamilies().indexOf(f) !== -1) || "monospace"
