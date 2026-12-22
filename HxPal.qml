@@ -46,7 +46,7 @@ QtObject {
   readonly property color okay: c("ok", Commons.Color.accent)
 
   // ── «расшифровка» ── "decode" в ~/.config/omarchy/hex.json (команда :decode): off — нет, text — надписи, windows — ещё и
-  // новые окна (по умолчанию), all — ещё и окна стола, на который перешли
+  // новые окна (по умолчанию), windows++ — и закрытие окон, all — ещё и окна стола, на который перешли
   property var opt: ({})
   property FileView optFile: FileView {
     path: Quickshell.env("HOME") + "/.config/omarchy/hex.json"
@@ -56,7 +56,10 @@ QtObject {
     onLoaded: { try { pal.opt = JSON.parse(text()) || {} } catch (e) { pal.opt = {} } }
     onLoadFailed: pal.opt = ({})
   }
-  readonly property string decode: ["off", "text", "all"].indexOf(opt.decode) !== -1 ? opt.decode : "windows"
+  readonly property string decode: ["off", "text", "windows++", "all"].indexOf(opt.decode) !== -1 ? opt.decode : "windows"
+  // ── звуки ── "sound" там же (команда :sound): off (по умолчанию) | events | net | keys | all; "soundVolume" — 0…100
+  readonly property string sound: ["events", "net", "keys", "all"].indexOf(opt.sound) !== -1 ? opt.sound : "off"
+  readonly property int soundVolume: opt.soundVolume === undefined ? 30 : Math.max(0, Math.min(100, Number(opt.soundVolume) || 0))
   // кадр расшифровки: k 0…1, слева направо — готовые знаки, пять шестнадцатеричных цифр, дальше прежний текст old
   function scramble(s, k, old) {
     if (k >= 1) return s
