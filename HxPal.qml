@@ -57,9 +57,9 @@ QtObject {
     onLoadFailed: pal.opt = ({})
   }
   readonly property string decode: ["off", "text", "windows++", "all"].indexOf(opt.decode) !== -1 ? opt.decode : "windows"
-  // ── звуки ── "sound" там же (команда :sound): off (по умолчанию) | events | net | keys | all; "soundVolume" — 0…100
-  readonly property string sound: ["events", "net", "keys", "all"].indexOf(opt.sound) !== -1 ? opt.sound : "off"
-  readonly property int soundVolume: opt.soundVolume === undefined ? 30 : Math.max(0, Math.min(100, Number(opt.soundVolume) || 0))
+  // ── звуки ── "activity" там же (команда :sound): off (по умолчанию) | events | net | keys | all; "activityVolume" — 0…100
+  readonly property string activity: ["events", "net", "keys", "all"].indexOf(opt.activity) !== -1 ? opt.activity : "off"
+  readonly property int activityVolume: opt.activityVolume === undefined ? 30 : Math.max(0, Math.min(100, Number(opt.activityVolume) || 0))
   // кадр расшифровки: k 0…1, слева направо — готовые знаки, пять шестнадцатеричных цифр, дальше прежний текст old
   function scramble(s, k, old) {
     if (k >= 1) return s
