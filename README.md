@@ -91,6 +91,24 @@ clone if that ever happens again. It acts only right after an owe "shell backgro
 a manual switch. It is optional: link it into `~/.config/systemd/user/` and run
 `systemctl --user enable --now wallpaper-fx-keep.path`. Turn it off with `"keepAfterOwe": false`.
 
+### Sound of a video wallpaper
+
+owe plays the video's own audio track. `LiveSound.qml` turns it on or off, sets its volume and mutes it while another player
+is playing — keys `oweSound` (`false`), `oweVolume` (`40`) and `oweSoundQuiet` (`true`) in
+`~/.config/omarchy/customizer/owe.json`. It needs the stream to have a name of its own, otherwise it cannot be told from a
+regular mpv and is left alone (it then plays as owe plays it):
+
+```sh
+mkdir -p ~/.config/systemd/user/owed.service.d
+ln -s ~/.config/omarchy/plugins/kamradsmeshnyavy.background/systemd/owed-sound.conf ~/.config/systemd/user/owed.service.d/sound.conf
+systemctl --user daemon-reload && systemctl --user restart owed
+```
+
+### Preview
+
+`omarchy-shell background preview <path>` shows a wallpaper without recolouring a `dynamic-*` theme; `set` with the same
+path then recolours it.
+
 ## Uninstall
 
 ```sh
@@ -107,7 +125,7 @@ Read on the fly.
 
 | Key | Default | |
 |---|---|---|
-| `type` | `slant` | effect |
+| `type` | `slant` | effect; `cae-<name>` — a transition of caelestia-dots/shell (`shaders/caelestia`), `cae-random` — a random one of them |
 | `duration` | `420` | ms |
 | `easing` | `InOutCubic` | a Qt easing curve: InOutQuad, OutExpo, OutBack, OutBounce, Linear, … |
 | `angle` | `0` | degrees, for wipe / wave / slide |
@@ -129,7 +147,7 @@ editing, rebuild the compiled shader (both files are committed):
   -o shaders/transition.frag.qsb shaders/transition.frag
 ```
 
-The scene shader is built the same way: `-o shaders/terrain.frag.qsb shaders/terrain.frag` (it includes `shaders/terrain/*.glsl`).
+The `cae-*` shaders are built the same way, one file per effect. The scene shader is built the same way: `-o shaders/terrain.frag.qsb shaders/terrain.frag` (it includes `shaders/terrain/*.glsl`).
 
 Changes against the stock `Background.qml` are marked `// fx:`.
 

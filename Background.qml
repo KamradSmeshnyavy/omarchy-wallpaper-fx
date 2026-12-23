@@ -49,6 +49,9 @@ Item {
   readonly property int fxOutlineWait: Math.max(500, Math.min(30000, Number(fxConfig.outlineWait) || 3000))
   readonly property bool fxOutline: fxActive === "outline" || fxActive === "outline-cut"
   readonly property bool fxScene: fxActive === "contagion" || fxOutline
+  // cae-*: кривая уже внутри шейдера, поверх неё — линейно (как в оригинале); у четырёх простых — обычная кривая
+  readonly property bool fxLinear: fxScene || (fxActive.indexOf("cae-") === 0
+    && ["cae-colour-distance", "cae-directional", "cae-iris", "cae-morph"].indexOf(fxActive) < 0)
   // fx: живые обои (видео, GIF) рисует owe, а не мы: он прячет оболочку через setSuspended.
   property bool suspended: false
   // owe зовёт setSuspended только при смене обоев, а перезапуск оболочки это состояние теряет — и неподвижные
@@ -68,6 +71,8 @@ Item {
   }
   Timer { id: oweProbeTimer; interval: 1500; onTriggered: if (!oweProbe.running) oweProbe.running = true }
   onCurrentBackgroundChanged: oweProbeTimer.restart()
+  // fx: звук видеообоев
+  LiveSound {}
   function isLive(path) { return /\.(mp4|m4v|mov|webm|mkv|avi|gif)$/i.test(String(path || "")) }
   // Переходы с живыми обоями: сначала кадры «откуда / куда» (scripts/wallpaper-fx-still — текущий кадр
   // owe и первый кадр нового видео), переход идёт между ними, а слой не прячется, пока он не доиграет
@@ -125,9 +130,11 @@ Item {
     return map[name] !== undefined ? map[name] : Easing.InOutCubic
   }
 
+  TransitionEffect { id: fxNames; visible: false }  // список переходов caelestia
   // Подготовить эффект к очередному переходу.
   function fxPrepare(path) {
     fxActive = fxType === "random" ? fxEffects[Math.floor(Math.random() * fxEffects.length)] : fxType
+    if (fxType === "cae-random") fxActive = "cae-" + fxNames.caelestiaNames[Math.floor(Math.random() * fxNames.caelestiaNames.length)]
     outlineProc.running = false
     outlineWaitTimer.stop()
     outlinePending = false
@@ -313,14 +320,23 @@ Item {
     transitionBackground("", path, path, instant, false)
   }
 
+  // Перекраска динамической темы под обои (omarchy-rice-dynamic; не dynamic-* — он ничего не делает). Предпросмотр
+  // (IPC preview) её не зовёт; если потом эти же обои поставили — она случится при set.
+  property string recolouredFor: ""
+  function recolour(path) {
+    if (!path || path === recolouredFor) return
+    recolouredFor = path
+    Quickshell.execDetached(["sh", "-c", "command -v omarchy-rice-dynamic >/dev/null && exec omarchy-rice-dynamic on-wallpaper \"$1\"", "sh", path])
+  }
+  property bool previewing: false
+
   function transitionBackground(fromPath, path, finalPath, instant, force) {
     path = String(path || "").trim()
     finalPath = String(finalPath || path).trim()
     fromPath = String(fromPath || "").trim()
+    if (path && !previewing) recolour(finalPath)
     if (!path || (!force && finalPath === currentBackground)) return
     currentBackground = finalPath
-    // fx: динамическая тема райса (omarchy-rice-dynamic) перекрашивается под новые обои; не dynamic-* — ничего не делает.
-    Quickshell.execDetached(["sh", "-c", "command -v omarchy-rice-dynamic >/dev/null && exec omarchy-rice-dynamic on-wallpaper \"$1\"", "sh", finalPath])
     backgroundVersion += 1
     revealStartedVersion = -1
 
@@ -439,6 +455,13 @@ Item {
       root.setBackground(path, false)
     }
 
+    // fx: показать обои, не перекрашивая динамическую тему (карусель лаунчера листает их одни за другими)
+    function preview(path: string): void {
+      root.previewing = true
+      root.setBackground(path, false)
+      root.previewing = false
+    }
+
     function setInstant(path: string): void {
       root.setBackground(path, true)
     }
@@ -477,7 +500,7 @@ Item {
     to: 1
     // fx: длительность и кривая из wallpaper-transition.json.
     duration: root.fxScene ? root.fxDurationScene : root.fxDuration
-    easing.type: root.fxScene ? Easing.Linear : root.fxEasingType(root.fxEasing)
+    easing.type: root.fxLinear ? Easing.Linear : root.fxEasingType(root.fxEasing)
     onFinished: {
       if (root.incomingBackground) {
         // Живые обои: на базе остаётся их первый кадр (видео поверх рисует owe, когда слой спрячется).

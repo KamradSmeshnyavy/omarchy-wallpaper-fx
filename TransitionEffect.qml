@@ -30,7 +30,13 @@ ShaderEffect {
   // Эффекты-«сцены»: живут дольше обычных (durationScene) и идут линейно — кривые внутри шейдера.
   // outline — линии картинки; outline-cut — контур вырезанного персонажа (пока не вырезан — линии).
   readonly property var sceneEffects: ["contagion", "outline", "outline-cut"]
-  readonly property var effectNames: Object.keys(modes)
+  // cae-<имя>: переходы caelestia-dots/shell (GPL-3.0) — по шейдеру на эффект, shaders/caelestia/<имя>.frag
+  readonly property var caelestiaNames: ["chromatic-bloom", "colour-distance", "crosshatch", "crosswarp", "directional",
+    "directional-wipe", "fade-colour", "glitch", "glitch-displace", "heat-melt", "ink-splash", "inkwell-drop", "iris",
+    "morph", "parametric-glitch", "perlin", "pixelate", "pixelfade-wave", "plasma-flow", "polka-dots-curtain",
+    "puzzle-right", "random-squares", "smoke", "soft-warp-fade", "voronoi-shatter", "zoom-blur-pull"]
+  readonly property string caelestiaName: effect.indexOf("cae-") === 0 && caelestiaNames.indexOf(effect.slice(4)) >= 0 ? effect.slice(4) : ""
+  readonly property var effectNames: Object.keys(modes).concat(caelestiaNames.map(function(n) { return "cae-" + n }))
 
   readonly property real mode: modes[effect] !== undefined ? modes[effect] : 1
   readonly property real angle: angleDegrees * Math.PI / 180
@@ -115,6 +121,9 @@ ShaderEffect {
   property size phys: Qt.size(0, 0)
   property size titleSize: Qt.size(0, 0)
   property variant titleTex: fromSource
-  fragmentShader: angelos ? "file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/shaders/pixel_transition.frag.qsb"
+  // униформы переходов caelestia
+  property variant from: fromSource
+  property variant to: toSource
+  fragmentShader: caelestiaName ? Qt.resolvedUrl("shaders/caelestia/" + caelestiaName + ".frag.qsb") : angelos ? "file://" + Quickshell.env("HOME") + "/.local/share/omarchy-angelos/shell/shaders/pixel_transition.frag.qsb"
     : Qt.resolvedUrl("shaders/transition.frag.qsb")
 }
