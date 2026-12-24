@@ -22,7 +22,10 @@ Item {
   property var meta: null
   readonly property bool ready: meta !== null && cellsImg.status === Image.Ready && atlasImg.status === Image.Ready
   readonly property bool fullscreen: Hyprland.monitorFor(screenData)?.activeWorkspace?.hasFullscreen ?? false
-  readonly property bool running: ready && visible && !(pauseOnFullscreen && fullscreen) && !idle.isIdle
+  // animate — внешнее разрешение (режим анимаций Wired: от сети / пустой стол / выкл.); без него — первый кадр
+  property bool animate: true
+  readonly property bool running: ready && visible && animate && !(pauseOnFullscreen && fullscreen) && !idle.isIdle
+  onAnimateChanged: if (!animate) frame = 0
   property int frame: 0
 
   visible: meta !== null

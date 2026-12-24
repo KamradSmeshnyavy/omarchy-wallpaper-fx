@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
@@ -512,11 +513,40 @@ Item {
     }
   }
 
+  // wired: режимы анимаций (~/.config/omarchy/wired.json, панель настроек Super+Alt+I → Look → Wired):
+  //   wallAnim always | ac (только от сети) | empty (только на пустом столе) | empty-ac | off (первый кадр)
+  //   strip    anim (как обои) | still (первый кадр) | off (полосы нет)
+  property string wallAnim: "always"
+  property string stripMode: "anim"
+  FileView {
+    path: root.home + "/.config/omarchy/wired.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try { var w = JSON.parse(text()); root.wallAnim = String(w.wallAnim || "always"); root.stripMode = String(w.strip || "anim") }
+      catch (e) { root.wallAnim = "always"; root.stripMode = "anim" }
+    }
+    onLoadFailed: { root.wallAnim = "always"; root.stripMode = "anim" }
+  }
+  readonly property bool onAc: !UPower.onBattery
+  // можно ли анимировать на экране с этим столом (пустота — по окнам текущего стола монитора)
+  function animAllowed(ws) {
+    var empty = !ws || (ws.toplevels && ws.toplevels.values ? ws.toplevels.values.length === 0 : true)
+    switch (root.wallAnim) {
+    case "off": return false
+    case "ac": return root.onAc
+    case "empty": return empty
+    case "empty-ac": return empty && root.onAc
+    default: return true
+    }
+  }
+
   // wired: полоса под баром — читаем живой скин бара и его положение
   property bool stripSkin: false
   property int stripHeight: 32
   property bool barTop: true
-  readonly property bool stripOn: stripSkin && barTop
+  readonly property bool stripOn: stripSkin && barTop && stripMode !== "off"
   FileView {
     path: root.home + "/.config/omarchy/bar-skin.json"
     watchChanges: true
@@ -657,6 +687,7 @@ Item {
           bandRow: 35
           pauseOnFullscreen: true
           screenData: panel.modelData
+          animate: root.stripMode === "anim" && root.animAllowed(Hyprland.monitorFor(panel.modelData)?.activeWorkspace ?? null)
         }
 
         // wired: ASCII-анимация поверх неподвижного кадра, если рядом с обоями есть <имя>.cells.json
@@ -664,6 +695,7 @@ Item {
           anchors.fill: parent
           background: root.displayedBackground
           screenData: panel.modelData
+          animate: root.animAllowed(Hyprland.monitorFor(panel.modelData)?.activeWorkspace ?? null)
           opacity: root.revealProgress >= 1 && root.incomingBackground === "" ? 1 : 0
         }
 
